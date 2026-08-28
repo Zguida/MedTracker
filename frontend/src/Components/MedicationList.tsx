@@ -7,6 +7,7 @@ interface Medication {
   dosage: string;
   nextDueAt: string;
   frequencyHrs: number;
+  lastTakenDate: string;
   notes: string;
   dailyCount: number;
   timesTaken: number;
@@ -102,7 +103,7 @@ export default function MedicationList() {
       </div>
 
       {/* List / Empty State */}
-      {meds.length === 0 ? (
+      {!Array.isArray(meds) || meds.length === 0 ? (
         <p className="text-slate-400 text-sm italic">No Medications Logged.</p>
       ) : (
         <ul className="w-full max-w-xl space-y-4">
@@ -130,9 +131,15 @@ export default function MedicationList() {
                         ⚠️ DUE NOW
                       </span>
                     ) : (
-                      <span className="text-slate-400">
-                        Next dose: {new Date(med.nextDueAt).toLocaleTimeString()}
+                      <span className="text-slate-400 flex flex-col gap-1">
+                        <div>
+                        Next dose: {new Date(med.nextDueAt).toLocaleString()}
+                        </div>
+                        <div>
+                        Previous dose : {new Date(med.lastTakenDate).toLocaleString()}
+                        </div>
                       </span>
+                      
                     )}
                   </div>
                 </div>
