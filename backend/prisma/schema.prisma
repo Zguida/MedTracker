@@ -13,6 +13,7 @@ model Medication {
   dosage       String
   frequencyHrs Int
   nextDueAt    DateTime
+  lastTakenDate DateTime
   notes        String          @default("")
   dailyCount   Int             @default(1)
   timesTaken   Int             @default(0)

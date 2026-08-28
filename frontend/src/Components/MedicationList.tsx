@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import AddMedModal from './AddMedModal';
 
 interface Medication {
@@ -16,27 +16,38 @@ export default function MedicationList() {
   const [meds, setMeds] = useState<Medication[]>([]);
   const [isModalOpen, setIsModalOpen] = useState(false);
 
-  const handleAddMed = (newMedData: { name: string; dosage: string; frequencyHrs: number; dailyCount:number, notes: string}) => {
-    const newMed: Medication = {
-      id: Date.now(),
-      name: newMedData.name,
-      dosage: newMedData.dosage,
-      frequencyHrs: newMedData.frequencyHrs,
-      dailyCount: newMedData.dailyCount,
-      nextDueAt: new Date(Date.now() + newMedData.frequencyHrs * 60 * 60 * 1000).toISOString(),
-      notes: newMedData.notes,
-      timesTaken: 0
-    };
-    setMeds([...meds, newMed]);
+  useEffect(() => {
+    fetch('/api/meds')
+      .then((res) => res.json())
+      .then((data) => setMeds(data))
+      .catch((err) => console.error("failed to fetch meds:", err))
+  }, [])
+
+  const handleAddMed = async (newMedData: { name: string; dosage: string; frequencyHrs: number; dailyCount:number, notes: string}) => {
+    try{
+      const response = await fetch('/api/meds', {
+        method: 'POST',
+        headers: {'Content-Type' : 'application/json'},
+        body: JSON.stringify(newMedData)
+      });
+      const newMed = await response.json();
+      setMeds([...meds, newMed]);
+    }catch (err){
+      console.error("failed to add med:", err)
+    }
   };
 
-  const markNextDose = (med: Medication) => {
+  const markNextDose = async (med: Medication) => {
     const now = new Date();
     const dueTime = new Date(med.nextDueAt);
     if (now < dueTime) {
       window.alert(`It is not time for ${med.name}`)
       return med;
     }
+
+    let nextDueAt: string;
+    let timesTaken: Number;
+
     if (med.timesTaken >= med.dailyCount){
       window.alert(`${med.name} has already been taken ${med.timesTaken} times today. It can be taken again at 5 AM tomorrow.`)
 
@@ -44,23 +55,39 @@ export default function MedicationList() {
       nextDue.setDate(nextDue.getDate() + 1);
       nextDue.setHours(5, 0, 0, 0);
 
-      return { ...med, nextDueAt: nextDue.toISOString()};
+      nextDueAt = nextDue.toISOString();
+      timesTaken = med.timesTaken;
+    }else{
+      nextDueAt = new Date(Date.now(), + med.frequencyHrs * 60 *60 * 1000).toISOString();
+      timesTaken = med.timesTaken + 1;
     }
-    setMeds((currentMeds) =>
-      currentMeds.map((med) => {
-          const nextDue = new Date(now.getTime() + med.frequencyHrs * 60 * 60 * 1000).toISOString();
-          med.timesTaken += 1;
-          return { ...med, nextDueAt: nextDue };
-      })
-    );
+
+    try{
+      const response = await fetch(`/api/meds/${med.id}`, {
+        method: 'PATCH',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({nextDueAt, timesTaken})
+      });
+      const updateMed = await response.json();
+      setMeds((currentMeds) => currentMeds.map((m) => m.id === med.id ? updateMed:m));
+    }catch (err){
+      console.error("failed to log", err)
+    }
   };
 
-  const handleRemoveMed = (id: number) => {
+  const handleRemoveMed = async (id: number) => {
     const confirmDelete = window.confirm('Are you sure you want to delete this med?');
     if (confirmDelete) {
-      setMeds((currentMeds) => currentMeds.filter((med) => med.id !== id));
+      try{
+        await fetch(`/api/meds/${id}`, {
+          method: 'DELETE'
+        });
+        setMeds((currentMeds) => currentMeds.filter((med) => med.id !== id));
+      }catch (err){
+        console.error("failed to delete", err)
+      }
     }
-  };
+  }
 
   return (
     <div>
