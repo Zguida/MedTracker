@@ -6,7 +6,7 @@ export default function App() {
     <main style={{padding:"20px", fontFamily:'sans-serif'}}>
       <title>Moms Meds</title>
     <div className="flex flex-col items-center pt-8 px-4">
-      <h1 className="text-[32px] font-extrabold text-white mb-6">
+      <h1 className="text-[25px] flex flex-col items-center font-extrabold text-white">
         Home Network Med Tracker
       </h1>
       

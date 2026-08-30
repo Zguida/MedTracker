@@ -29,7 +29,7 @@ app.post('/api/meds', async(req, res) =>{
                 dailyCount: Number(dailyCount),
                 notes: notes || "",
                 lastTakenDate: new Date(Date.now()),
-                timesTaken: 0,
+                timesTaken: 1,
                 nextDueAt: new Date(Date.now() + Number(frequencyHrs) * 60 * 60 * 1000)
             }
         });
@@ -49,6 +49,12 @@ app.patch("/api/meds/:id", async(req, res)=>{
             data:{
                 nextDueAt: new Date(nextDueAt),
                 timesTaken: Number(timesTaken),
+                lastTakenDate: new Date(),
+                logs: {
+                    create: {
+                        takenAt: new Date(),
+                    }
+                }
             },
         });
         res.json(updateMed);
@@ -66,6 +72,38 @@ app.delete("/api/meds/:id", async(req, res) => {
         res.status(500).json({error: "could not delete med"})
     }
 })
+
+
+export async function resetTimesTaken() {
+    try{
+        const result = await prisma.medication.updateMany({
+            data: {
+                timesTaken: 0
+            }
+        });
+    }catch (err){
+        console.log("could not reset times taken")
+    }
+}
+
+function scheduleForMidngiht(){
+    const today = new Date();
+    const midnight = new Date(today);
+
+    midnight.setDate(today.getDate() + 1);
+    midnight.setHours(0,0,0,0);
+
+    const msUntilMidnight = midnight.getTime() - today.getTime();
+
+    setTimeout(() =>{
+        resetTimesTaken();
+
+        setInterval(resetTimesTaken, 24*60*60*1000);
+    }), msUntilMidnight;
+}
+
+scheduleForMidngiht();
+
 
 const PORT = 3001;
 app.listen(PORT, '0.0.0.0', () => {

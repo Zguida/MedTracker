@@ -59,7 +59,7 @@ export default function MedicationList() {
       nextDueAt = nextDue.toISOString();
       timesTaken = med.timesTaken;
     }else{
-      nextDueAt = new Date(Date.now(), + med.frequencyHrs * 60 *60 * 1000).toISOString();
+      nextDueAt = new Date(Date.now() + med.frequencyHrs * 60 * 60 * 1000).toISOString();
       timesTaken = med.timesTaken + 1;
     }
 
@@ -93,10 +93,10 @@ export default function MedicationList() {
   return (
     <div>
       <div className="flex flex-col sm:flex-row items-center justify-between w-full max-w-xl mb-8 gap-4">
-        <h2 className="text-2xl text-white font-bold tracking-tight">Mom's Medications</h2>
+        <h2 className="text-2xl text-white tracking-tight mt-15">Mom's Medications</h2>
         <button
           onClick={() => setIsModalOpen(true)}
-          className="bg-blue-600 hover:bg-blue-500 text-white font-medium px-4 py-2 rounded-lg transition-colors shadow-sm cursor-pointer"
+          className="bg-blue-600 hover:bg-blue-500 text-white font-medium px-4 py-2 rounded-lg  cursor-pointer"
         >
           + Add Medication
         </button>
@@ -127,9 +127,19 @@ export default function MedicationList() {
 
                   <div className="text-sm">
                     {isDue ? (
-                      <span className="text-red-400 font-semibold flex items-center gap-1">
-                        ⚠️ DUE NOW
+                      <div>
+                      <div className="text-slate-400 flex flex-col gap-1">
+                        <div>
+                        Previous dose : {new Date(med.lastTakenDate).toLocaleString()}
+                        </div>
+                        <div>
+                        Times Taken Today: {med.timesTaken}
+                        </div>
+                      <span className="text-red-400 font-semibold flex flex-col mt-4">
+                        ⚠️ Availabe Now
                       </span>
+                      </div>
+                        </div>
                     ) : (
                       <span className="text-slate-400 flex flex-col gap-1">
                         <div>
@@ -137,6 +147,9 @@ export default function MedicationList() {
                         </div>
                         <div>
                         Previous dose : {new Date(med.lastTakenDate).toLocaleString()}
+                        </div>
+                        <div>
+                        Times Taken Today: {med.timesTaken}
                         </div>
                       </span>
                       
