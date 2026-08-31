@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import AddMedModal from './AddMedModal';
+import NoWorkResult_ from 'postcss/lib/no-work-result';
 
 interface Medication {
   id: number;
@@ -38,9 +39,16 @@ export default function MedicationList() {
     }
   };
 
+    function roundUpTo15Minutes(date = new Date()) {
+      const ms = 1000 * 60 * 15; // 15 minutes in milliseconds (900,000)
+      return new Date(Math.ceil(date.getTime() / ms) * ms);
+    }
+
   const markNextDose = async (med: Medication) => {
     const now = new Date();
     const dueTime = new Date(med.nextDueAt);
+    const incrementedTimesTaken = med.timesTaken + 1;
+
     if (now < dueTime) {
       window.alert(`It is not time for ${med.name}`)
       return med;
@@ -49,17 +57,17 @@ export default function MedicationList() {
     let nextDueAt: string;
     let timesTaken: Number;
 
-    if (med.timesTaken >= med.dailyCount){
+    if (incrementedTimesTaken > med.dailyCount){
       window.alert(`${med.name} has already been taken ${med.timesTaken} times today. It can be taken again at 5 AM tomorrow.`)
+      return;
+    } else if (incrementedTimesTaken === med.dailyCount){
+      now.setDate(now.getDate() + 1);
+      now.setHours(5, 0, 0, 0);
 
-      const nextDue = new Date(now);
-      nextDue.setDate(nextDue.getDate() + 1);
-      nextDue.setHours(5, 0, 0, 0);
-
-      nextDueAt = nextDue.toISOString();
-      timesTaken = med.timesTaken;
+      nextDueAt = now.toISOString();
+      timesTaken = med.timesTaken + 1;
     }else{
-      nextDueAt = new Date(Date.now() + med.frequencyHrs * 60 * 60 * 1000).toISOString();
+      nextDueAt = new Date(roundUpTo15Minutes().getTime() + med.frequencyHrs * 60 * 60 * 1000).toISOString();
       timesTaken = med.timesTaken + 1;
     }
 
@@ -92,56 +100,62 @@ export default function MedicationList() {
 
   return (
     <div>
-      <div className="flex flex-col sm:flex-row items-center justify-between w-full max-w-xl mb-8 gap-4">
-        <h2 className="text-2xl text-white tracking-tight mt-15">Mom's Medications</h2>
+      <div className="flex flex-col sm:flex-row items-center">
         <button
           onClick={() => setIsModalOpen(true)}
-          className="bg-blue-600 hover:bg-blue-500 text-white font-medium px-4 py-2 rounded-lg  cursor-pointer"
+          className="bg-blue-600 hover:bg-blue-500 mb-4 mt-5 text-white font-medium px-4 py-2 rounded-lg cursor-pointer"
         >
           + Add Medication
         </button>
       </div>
 
+      <hr className="border-t border-slate-700 mb-10"></hr>
+
       {/* List / Empty State */}
       {!Array.isArray(meds) || meds.length === 0 ? (
         <p className="text-slate-400 text-sm italic">No Medications Logged.</p>
       ) : (
-        <ul className="w-full max-w-xl space-y-4">
+        <ul className="w-full max-w-xl space-y-10">
           {meds.map((med) => {
             const isDue = new Date() >= new Date(med.nextDueAt);
 
             return (
               <li
                 key={med.id}
-                className="bg-slate-900 border border-slate-800 rounded-xl p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-md"
+                className="bg-slate-900 border border-slate-700 rounded-2xl p-7 flex flex-col justify-between gap-3"
               >
                 <div className="space-y-1">
                   <div className="text-lg">
-                    <strong className="text-white font-semibold">{med.name}</strong>{' '}
+                    <strong className="text-white text-2xl font-bold">{med.name}</strong>{' '}
                     <span className="text-slate-400 font-normal">({med.dosage})</span>
                   </div>
 
-                  {med.notes && (
-                    <p className="text-xs text-slate-400 italic">{med.notes}</p>
-                  )}
-
-                  <div className="text-sm">
+                  <div className="text-slate-200 text-lg flex flex-col gap-1">
+                    {med.notes && (
+                      <div className="mb-2">
+                        <p>Notes:</p>
+                        <p className="italic border-1 border-slate-500 rounded-md pl-1">{med.notes}</p>
+                      </div>
+                    )}
                     {isDue ? (
                       <div>
-                      <div className="text-slate-400 flex flex-col gap-1">
+                      <div className="">
                         <div>
                         Previous dose : {new Date(med.lastTakenDate).toLocaleString()}
                         </div>
                         <div>
                         Times Taken Today: {med.timesTaken}
                         </div>
-                      <span className="text-red-400 font-semibold flex flex-col mt-4">
+                        <div>
+                        Daily Allowed: {med.dailyCount}
+                        </div>
+                      <span className="text-red-400 font-semibold mt-4">
                         ⚠️ Availabe Now
                       </span>
                       </div>
                         </div>
                     ) : (
-                      <span className="text-slate-400 flex flex-col gap-1">
+                      <span className="">
                         <div>
                         Next dose: {new Date(med.nextDueAt).toLocaleString()}
                         </div>
@@ -150,6 +164,9 @@ export default function MedicationList() {
                         </div>
                         <div>
                         Times Taken Today: {med.timesTaken}
+                        </div>
+                        <div>
+                        Daily Allowed: {med.dailyCount}
                         </div>
                       </span>
                       

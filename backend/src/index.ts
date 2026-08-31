@@ -52,7 +52,7 @@ app.patch("/api/meds/:id", async(req, res)=>{
                 lastTakenDate: new Date(),
                 logs: {
                     create: {
-                        takenAt: new Date(),
+                        takenAt: new Date().toLocaleString(),
                     }
                 }
             },
@@ -99,7 +99,7 @@ function scheduleForMidngiht(){
         resetTimesTaken();
 
         setInterval(resetTimesTaken, 24*60*60*1000);
-    }), msUntilMidnight;
+    }, msUntilMidnight);
 }
 
 scheduleForMidngiht();
